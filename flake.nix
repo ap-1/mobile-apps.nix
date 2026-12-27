@@ -2,22 +2,21 @@
   description = "Nix builders for Android and iOS apps";
 
   inputs = {
-    # TODO: https://github.com/NixOS/nixpkgs/pull/591229
-    nixpkgs-xtool.url = "github:NixOS/nixpkgs/c3b998651c54ff8237b32d2e82055d372d76f140";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     treefmt-nix = {
       url = "github:numtide/treefmt-nix";
-      inputs.nixpkgs.follows = "nixpkgs-xtool";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
   };
 
   outputs =
     {
       self,
-      nixpkgs-xtool,
+      nixpkgs,
       treefmt-nix,
     }:
     let
-      pkgs = nixpkgs-xtool.legacyPackages.x86_64-linux;
+      pkgs = nixpkgs.legacyPackages.x86_64-linux;
       mobile = self.lib.mkLib pkgs;
       testapp = pkgs.callPackage ./examples/capacitor-testapp { inherit mobile; };
 
@@ -29,7 +28,7 @@
       };
     in
     {
-      lib.mkLib = pkgs: import ./. { inherit pkgs nixpkgs-xtool; };
+      lib.mkLib = pkgs: import ./. { inherit pkgs nixpkgs; };
 
       formatter.x86_64-linux = treefmt.config.build.wrapper;
 

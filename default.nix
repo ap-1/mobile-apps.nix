@@ -1,7 +1,7 @@
-{ pkgs, nixpkgs-xtool }:
+{ pkgs, nixpkgs }:
 
 let
-  xtoolPkgs = import nixpkgs-xtool {
+  xtoolPkgs = import nixpkgs {
     inherit (pkgs.stdenv.hostPlatform) system;
     config.allowUnfree = true;
   };
