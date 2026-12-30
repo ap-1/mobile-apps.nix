@@ -1,21 +1,15 @@
 {
   description = "Nix builders for Android and iOS apps";
 
-  inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    treefmt-nix = {
-      url = "github:numtide/treefmt-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-  };
-
   outputs =
-    {
-      self,
-      nixpkgs,
-      treefmt-nix,
-    }:
+    { self, ... }@args:
     let
+      inputs = (import ./.tack) {
+        overrides = args.tackOverrides or { };
+        flakeInputs = args;
+      };
+      inherit (inputs) nixpkgs treefmt-nix;
+
       pkgs = nixpkgs.legacyPackages.x86_64-linux;
       mobile = self.lib.mkLib pkgs;
       testapp = pkgs.callPackage ./examples/capacitor-testapp { inherit mobile; };
