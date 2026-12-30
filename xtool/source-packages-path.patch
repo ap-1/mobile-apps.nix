@@ -1,0 +1,126 @@
+From e25083356c9cd86e90bd0ce7af9bb8b05e9cdfa2 Mon Sep 17 00:00:00 2001
+From: Anish Pallati <i@anish.land>
+Date: Tue, 29 Dec 2026 21:37:36 -0500
+Subject: [PATCH] dev: add --source-packages-path
+
+Signed-off-by: Anish Pallati <i@anish.land>
+---
+ Sources/XToolSupport/DevCommand.swift           | 17 ++++++++++++++++-
+ Sources/XToolSupport/ProjectModel.swift         |  3 +++
+ Sources/XToolSupport/SwiftPMPIFDumper.swift     |  1 +
+ .../XToolSupport/XcodePackagePIFBuilder.swift   |  6 +++---
+ 4 files changed, 23 insertions(+), 4 deletions(-)
+
+diff --git a/Sources/XToolSupport/DevCommand.swift b/Sources/XToolSupport/DevCommand.swift
+index 78005a4..81afda5 100644
+--- a/Sources/XToolSupport/DevCommand.swift
++++ b/Sources/XToolSupport/DevCommand.swift
+@@ -29,6 +29,11 @@ struct PackOperation {
+         )
+         var disableSandbox = false
+ 
++        @Option(
++            help: "Directory for an Xcode project's package checkouts",
++            completion: .directory
++        ) var sourcePackagesPath: String?
++
+         init() {}
+ 
+         // this is load bearing: synthesized init doesn't work with ArgumentParser
+@@ -37,11 +42,13 @@ struct PackOperation {
+             verbose: Bool = false,
+             scheme: String? = nil,
+             disableSandbox: Bool = false,
++            sourcePackagesPath: String? = nil,
+         ) {
+             self.configuration = configuration
+             self.verbose = verbose
+             self.scheme = scheme
+             self.disableSandbox = disableSandbox
++            self.sourcePackagesPath = sourcePackagesPath
+         }
+ 
+         var targets: BuildScope.Targets {
+@@ -88,13 +95,21 @@ struct PackOperation {
+     private func configure() async throws -> (directory: URL, build: ConfiguredBuild) {
+         let directory = d.workingDirectory
+         let project = try await XToolProject.discover(start: directory)
++        if case .swiftPM = project, buildOptions.sourcePackagesPath != nil {
++            throw Console.Error("--source-packages-path requires an Xcode project or workspace.")
++        }
+ 
+         await project.tryEnsureLSPConfig()
+ 
+         @Dependency(\.projectStore) var projectStore
+         let model = try await projectStore.model(
+             directory: directory,
+-            options: ProjectModel.Options(disableSandbox: buildOptions.disableSandbox)
++            options: ProjectModel.Options(
++                disableSandbox: buildOptions.disableSandbox,
++                sourcePackagesDirectory: buildOptions.sourcePackagesPath.map {
++                    URL(filePath: $0, directoryHint: .isDirectory, relativeTo: directory).absoluteURL
++                }
++            )
+         )
+         let build = try await model.configuredBuild(for: ConfiguredBuild.Parameters(hotReloadable: hotReloadable))
+         return (model.directory, build)
+diff --git a/Sources/XToolSupport/ProjectModel.swift b/Sources/XToolSupport/ProjectModel.swift
+index 3716d1b..4708050 100644
+--- a/Sources/XToolSupport/ProjectModel.swift
++++ b/Sources/XToolSupport/ProjectModel.swift
+@@ -12,6 +12,8 @@ actor ProjectModel {
+     struct Options: Hashable, Sendable {
+         /// Disables the sandbox when evaluating Swift Package manifests.
+         var disableSandbox = false
++        /// Where Xcode projects keep their package checkouts. If nil, they're in the project's derived data.
++        var sourcePackagesDirectory: URL?
+     }
+ 
+     enum Update: Sendable {
+@@ -123,6 +125,7 @@ actor ProjectModel {
+             let attempt = await withDependencies {
+                 $0.out = output.commandOutput
+                 $0.swiftPMPIFDumper.disableManifestSandbox = options.disableSandbox
++                $0.swiftPMPIFDumper.sourcePackagesDirectory = options.sourcePackagesDirectory
+             } operation: {
+                 await ProjectLoader.attempt(directory: directory)
+             }
+diff --git a/Sources/XToolSupport/SwiftPMPIFDumper.swift b/Sources/XToolSupport/SwiftPMPIFDumper.swift
+index 46dd86a..38b5dd8 100644
+--- a/Sources/XToolSupport/SwiftPMPIFDumper.swift
++++ b/Sources/XToolSupport/SwiftPMPIFDumper.swift
+@@ -16,6 +16,7 @@ struct SwiftPMPIFDumper: DependencyKey, Sendable {
+     static var testValue: Self { liveValue }
+ 
+     var disableManifestSandbox = false
++    var sourcePackagesDirectory: URL?
+ 
+     // NB: in the returned PIFs, host tool paths contain a placeholder; see `relocatingPluginTools(hostSuffix:)`.
+ 
+diff --git a/Sources/XToolSupport/XcodePackagePIFBuilder.swift b/Sources/XToolSupport/XcodePackagePIFBuilder.swift
+index 072f0e6..e76b89a 100644
+--- a/Sources/XToolSupport/XcodePackagePIFBuilder.swift
++++ b/Sources/XToolSupport/XcodePackagePIFBuilder.swift
+@@ -10,7 +10,7 @@ import XSwiftPM
+ /// Resolves all Xcode package references as one SwiftPM graph.
+ struct XcodePackagePIFBuilder {
+     let builder: XcodePIFBuilder
+-    /// The xtool project's root directory, whose derived data holds package checkouts.
++    /// The xtool project's root directory, whose derived data holds package checkouts by default.
+     let rootDirectory: URL
+ 
+     func build() async throws -> (projects: [XPIF.Project], sources: SourceMetadata) {
+@@ -24,8 +24,8 @@ struct XcodePackagePIFBuilder {
+         @Dependency(\.swiftPMPIFDumper) var dumper
+         let dumped = try await dumper.dump(
+             dependencies: dependencies,
+-            scratchDirectory: XToolProject.derivedDataDirectory(projectDirectory: rootDirectory)
+-                .appending(path: "SourcePackages"),
++            scratchDirectory: dumper.sourcePackagesDirectory
++                ?? XToolProject.derivedDataDirectory(projectDirectory: rootDirectory).appending(path: "SourcePackages"),
+             resolvedFile: swiftPMDirectory.appending(path: "Package.resolved"),
+             configurationDirectory: swiftPMDirectory.appending(path: "configuration"),
+             xcode: XcodePackageIntegration(
+-- 
+2.56.0
+

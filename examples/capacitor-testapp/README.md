@@ -34,11 +34,10 @@ Storyboards are compiled by Apple's `ibtool`, which only runs on macOS. After re
 From the generated `ios/App`:
 
 ```sh
-cd "$(xtool dev prepare-packages)"
-swift package resolve
+swift package --package-path CapApp-SPM resolve
 ```
 
-Copy the resulting `Package.resolved` to `ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/`.
+Copy the resulting `CapApp-SPM/Package.resolved` to `ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/`.
 
 ### `deps.json`
 

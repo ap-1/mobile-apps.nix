@@ -48,16 +48,22 @@ xtoolPkgs.stdenv.mkDerivation (finalAttrs: {
   inherit (capacitor) buildInputs;
 
   preBuild = ''
-    # swift-build treats environment variables as build settings
-    unset CC LD AR
-
-    # unpack the project's dependencies into the package xtool generates for them
-    packageDir=$(xtool dev prepare-packages)
-    swiftpmDeps=$projectSwiftpmDeps sourceRoot="''${packageDir#"$NIX_BUILD_TOP/"}" swiftpmUnpackDeps
+    mkdir SourcePackages
+    # swiftpmUnpackDeps writes to .build, but xtool reads the directory itself
+    ln -s . SourcePackages/.build
+    # swiftpmUnpackDeps finds local packages through a manifest
+    cat > SourcePackages/Package.swift <<EOF
+    // swift-tools-version: 5.9
+    import PackageDescription
+    let package = Package(name: "App", dependencies: [.package(path: "$PWD/CapApp-SPM")])
+    EOF
+    swiftpmDeps=$projectSwiftpmDeps sourceRoot="$sourceRoot/SourcePackages" swiftpmUnpackDeps
   '';
 
-  # skips signing
   xtoolBuildFlags = [
+    "--source-packages-path"
+    "SourcePackages"
+    # skips signing
     "--triple"
     "arm64-apple-ios-simulator"
   ];

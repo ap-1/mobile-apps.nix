@@ -1,0 +1,26 @@
+--- a/hook.sh
++++ b/hook.sh
+@@ -1,18 +1,17 @@
+ # shellcheck shell=bash
+ 
+-# xtool looks for the SDK in SwiftPM's config directory
+-xtoolSetupSdk() {
+-    export XDG_CONFIG_HOME="$NIX_BUILD_TOP/.config"
+-    mkdir -p "$XDG_CONFIG_HOME/swiftpm/swift-sdks"
+-    ln -s @sdk@ "$XDG_CONFIG_HOME/swiftpm/swift-sdks/darwin.artifactbundle"
++xtoolSetup() {
++    export HOME="$NIX_BUILD_TOP"
++    export XTL_XCODE_APP=@xcode@
+ }
+ 
+-postHooks+=(xtoolSetupSdk)
++postHooks+=(xtoolSetup)
+ 
+ xtoolBuildPhase() {
+     runHook preBuild
+ 
+     local flagsArray=(
++        --projserver-inline
+         --configuration "${xtoolBuildConfig-release}"
+     )
+     concatTo flagsArray xtoolBuildFlags xtoolBuildFlagsArray

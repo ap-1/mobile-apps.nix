@@ -5,25 +5,28 @@ let
     inherit (pkgs.stdenv.hostPlatform) system;
     config.allowUnfree = true;
   };
-  actool = xtoolPkgs.callPackage ./actool { };
   xtool = xtoolPkgs.callPackage ./xtool { };
   xtoolBuildHook = xtoolPkgs.xtoolBuildHook.override {
     inherit xtool;
+
+    # TODO: drop once nixpkgs has xtool 2.0
+    makeSetupHook =
+      args: script:
+      xtoolPkgs.makeSetupHook (args // { substitutions.xcode = xtoolPkgs.darwin.xcode_27_1; }) (
+        xtoolPkgs.runCommand "hook.sh" { } "patch -o $out ${script} ${./xtool/build-hook.patch}"
+      );
+
     swift = xtoolPkgs.swift.overrideAttrs (old: {
-      # swift-build finds actool in usr/bin and libclang through ToolchainInfo.plist
+      # swift-build finds libclang through ToolchainInfo.plist
       buildCommand = old.buildCommand + ''
-        mkdir -p "$out/usr/bin"
-        ln -s ${lib.getExe actool} "$out/usr/bin/actool"
         cp ${./xtool/ToolchainInfo.plist} "$out/ToolchainInfo.plist"
       '';
     });
   };
-  inherit (pkgs) lib;
 in
 {
   inherit
     xtoolPkgs
-    actool
     xtool
     xtoolBuildHook
     ;

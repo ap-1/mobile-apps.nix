@@ -1,0 +1,78 @@
+diff --git a/Package.resolved b/Package.resolved
+index a42bee9..4ef286d 100644
+--- a/Package.resolved
++++ b/Package.resolved
+@@ -1,5 +1,5 @@
+ {
+-  "originHash" : "f90f3129de70568b341e3d56a17d7d3737bed8cfa4bc5a77ab262648cf13dfc4",
++  "originHash" : "c933c0989735263f95910a647d94191887899f812cc025f6b119aa216e1bb645",
+   "pins" : [
+     {
+       "identity" : "aexml",
+@@ -15,8 +15,8 @@
+       "kind" : "remoteSourceControl",
+       "location" : "https://github.com/xtool-org/AssetKit",
+       "state" : {
+-        "revision" : "9947a90b8e99b6459e85503230408dfbcd7b8d46",
+-        "version" : "1.2.0"
++        "revision" : "661f97b56dfe793079035150d7a697e817c09675",
++        "version" : "1.3.0"
+       }
+     },
+     {
+@@ -406,15 +406,6 @@
+         "version" : "4.5.3"
+       }
+     },
+-    {
+-      "identity" : "swift-rcodesign",
+-      "kind" : "remoteSourceControl",
+-      "location" : "https://github.com/xtool-org/swift-rcodesign",
+-      "state" : {
+-        "revision" : "08650ab9d3bf95a0c585581b8bd63eb7b8315264",
+-        "version" : "0.2.0"
+-      }
+-    },
+     {
+       "identity" : "swift-service-context",
+       "kind" : "remoteSourceControl",
+@@ -541,6 +532,15 @@
+         "version" : "1.5.1"
+       }
+     },
++    {
++      "identity" : "xtool-rs-libs",
++      "kind" : "remoteSourceControl",
++      "location" : "https://github.com/xtool-org/xtool-rs-libs",
++      "state" : {
++        "revision" : "8132e8a6dcd7d9989d97072a3d02e1acd0852db2",
++        "version" : "0.3.0"
++      }
++    },
+     {
+       "identity" : "yams",
+       "kind" : "remoteSourceControl",
+diff --git a/Package.swift b/Package.swift
+index 224f7bb..b42b5ea 100644
+--- a/Package.swift
++++ b/Package.swift
+@@ -63,8 +63,8 @@ let package = Package(
+     dependencies: [
+         .package(url: "https://github.com/xtool-org/xtool-core", .upToNextMinor(from: "1.5.1")),
+         .package(url: "https://github.com/xtool-org/SwiftyMobileDevice", .upToNextMinor(from: "1.7.0")),
+-        .package(url: "https://github.com/xtool-org/swift-rcodesign", .upToNextMinor(from: "0.2.0")),
+-        .package(url: "https://github.com/xtool-org/AssetKit", .upToNextMinor(from: "1.2.0")),
++        .package(url: "https://github.com/xtool-org/xtool-rs-libs", .upToNextMinor(from: "0.3.0")),
++        .package(url: "https://github.com/xtool-org/AssetKit", .upToNextMinor(from: "1.3.0")),
+         .package(url: "https://github.com/xtool-org/swift-build", branch: "release/6.4.x"),
+         .package(url: "https://github.com/xtool-org/swift-package-manager", branch: "release/6.4.x"),
+ 
+@@ -187,7 +187,7 @@ let package = Package(
+                 .product(name: "ConcurrencyExtras", package: "swift-concurrency-extras"),
+                 .product(name: "Dependencies", package: "swift-dependencies"),
+                 .product(name: "SwiftyMobileDevice", package: "SwiftyMobileDevice"),
+-                .product(name: "RCodesign", package: "swift-rcodesign"),
++                .product(name: "RCodesign", package: "xtool-rs-libs"),
+                 .product(name: "ProtoCodable", package: "xtool-core"),
+                 .product(name: "Superutils", package: "xtool-core"),
+                 .product(name: "Crypto", package: "swift-crypto"),

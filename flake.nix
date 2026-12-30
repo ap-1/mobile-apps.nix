@@ -23,7 +23,6 @@
       treefmt = treefmt-nix.lib.evalModule pkgs {
         programs.nixfmt.enable = true;
         programs.mdformat.enable = true;
-        programs.swift-format.enable = true;
         settings.global.excludes = [ "examples/capacitor-testapp/ios/**" ];
       };
     in
@@ -38,7 +37,6 @@
         capacitor-testapp-android = testapp.android;
       };
 
-      # mkShell's CC, LD and AR would be read by swift-build as build settings
       devShells.x86_64-linux.default = pkgs.mkShellNoCC {
         packages = [
           mobile.xtool
